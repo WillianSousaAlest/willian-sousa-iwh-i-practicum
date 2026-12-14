@@ -1,0 +1,25 @@
+doctype html
+html(lang="en")
+  head
+    meta(charset="utf-8")
+    meta(name="viewport" content="width=device-width, initial-scale=1")
+    title= title
+    link(rel="stylesheet" href="/css/style.css")
+  body
+    main
+      h1 Add a plant
+      p
+        a(href="/") Return to the homepage
+      if error
+        p(role="alert")= error
+      form(method="post" action="/update-cobj")
+        p
+          label(for="name") Name
+          input#name(name="name" value=values.name required maxlength="255")
+        p
+          label(for="species") Species
+          input#species(name="species" value=values.species required maxlength="255")
+        p
+          label(for="light_requirements") Light Requirements
+          input#light_requirements(name="light_requirements" value=values.light_requirements required maxlength="255")
+        button(type="submit") Add plant

@@ -1,26 +1,74 @@
+const path = require('node:path');
 const express = require('express');
 const axios = require('axios');
 const app = express();
 
 app.set('view engine', 'pug');
+app.set('views', path.join(__dirname, 'views'));
 app.use(express.static(__dirname + '/public'));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 
-// * Please DO NOT INCLUDE the private app access token in your repo. Don't do this practicum in your normal account.
-const PRIVATE_APP_ACCESS = '';
+try {
+    process.loadEnvFile(path.join(__dirname, '.env'));
+} catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+}
 
-// TODO: ROUTE 1 - Create a new app.get route for the homepage to call your custom object data. Pass this data along to the front-end and create a new pug template in the views folder.
+const token = process.env.PRIVATE_APP_ACCESS?.trim();
+if (!token) throw new Error('Set PRIVATE_APP_ACCESS in your local .env file.');
 
-// * Code for Route 1 goes here
+const plants = axios.create({
+    baseURL: 'https://api.hubapi.com/crm/v3/objects/2-74850791',
+    headers: { Authorization: `Bearer ${token}` },
+    timeout: 8000,
+    maxRedirects: 0
+});
 
-// TODO: ROUTE 2 - Create a new app.get route for the form to create or update new custom object data. Send this data along in the next route.
+const fields = ['name', 'species', 'light_requirements'];
+const formTitle = 'Update Custom Object Form | Integrating With HubSpot I Practicum';
 
-// * Code for Route 2 goes here
+app.get('/', async (req, res) => {
+    try {
+        const records = [];
+        let after;
+        do {
+            const { data } = await plants.get('', {
+                params: { properties: fields.join(','), limit: 100, after }
+            });
+            records.push(...data.results);
+            after = data.paging?.next?.after;
+        } while (after);
+        res.render('homepage', { title: 'Plants | HubSpot Practicum', records });
+    } catch {
+        res.status(502).send('Could not load plants from HubSpot.');
+    }
+});
 
-// TODO: ROUTE 3 - Create a new app.post route for the custom objects form to create or update your custom object data. Once executed, redirect the user to the homepage.
+app.get('/update-cobj', (req, res) => {
+    res.render('updates', { title: formTitle, values: {} });
+});
 
-// * Code for Route 3 goes here
+app.post('/update-cobj', async (req, res) => {
+    const values = Object.fromEntries(fields.map(field => [
+        field, typeof req.body[field] === 'string' ? req.body[field].trim() : ''
+    ]));
+    if (fields.some(field => !values[field] || values[field].length > 255)) {
+        return res.status(400).render('updates', {
+            title: formTitle, values, error: 'Enter 1 to 255 characters in each field.'
+        });
+    }
+
+    try {
+        await plants.post('', { properties: values });
+        res.redirect(303, '/');
+    } catch {
+        res.status(502).render('updates', {
+            title: formTitle, values,
+            error: 'HubSpot did not confirm the save. Check the homepage before retrying.'
+        });
+    }
+});
 
 /** 
 * * This is sample code to give you a reference for how you should structure your calls. 
@@ -67,5 +115,5 @@ app.post('/update', async (req, res) => {
 */
 
 
-// * Localhost
-app.listen(3000, () => console.log('Listening on http://localhost:3000'));
+const port = Number(process.env.PORT || 3000);
+app.listen(port, '127.0.0.1', () => console.log(`Listening on http://127.0.0.1:${port}`));

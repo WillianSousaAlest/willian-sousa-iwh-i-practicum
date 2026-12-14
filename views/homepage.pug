@@ -1,0 +1,27 @@
+doctype html
+html(lang="en")
+  head
+    meta(charset="utf-8")
+    meta(name="viewport" content="width=device-width, initial-scale=1")
+    title= title
+    link(rel="stylesheet" href="/css/style.css")
+  body
+    main
+      h1 Plants
+      p
+        a(href="/update-cobj") Add to this table
+      table
+        thead
+          tr
+            th(scope="col") Name
+            th(scope="col") Species
+            th(scope="col") Light Requirements
+        tbody
+          each record in records
+            tr
+              td= record.properties.name
+              td= record.properties.species
+              td= record.properties.light_requirements
+          else
+            tr
+              td(colspan="3") No plants found.
